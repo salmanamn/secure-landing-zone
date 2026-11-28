@@ -44,6 +44,16 @@ variable "voice_oidc_subject_prefix" {
   }
 }
 
+variable "aiplat_oidc_subject_prefix" {
+  type        = string
+  description = "OIDC sub prefix of salmanamn/secure-ai-platform (Project 7), read from a real token, e.g. repo:owner@123/repo@789."
+
+  validation {
+    condition     = can(regex("^repo:[^:]+$", var.aiplat_oidc_subject_prefix))
+    error_message = "Must start with 'repo:' and contain no ':' context suffix."
+  }
+}
+
 variable "meeting_oidc_subject_prefix" {
   type        = string
   description = "OIDC sub prefix of salmanamn/meeting-summarizer (Project 5), read from a real token, e.g. repo:owner@123/repo@789."
