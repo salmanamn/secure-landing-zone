@@ -20,7 +20,10 @@ locals {
   # AKS kubelet, AKS RBAC Cluster Admin for the deployer, AKS RBAC Admin for the operator (one namespace), OpenAI User,
   # and Speech User for the gateway on the optional Azure AI Speech account (D25). Project 5 (meeting-summarizer):
   # Storage Queue Data Contributor for the Blob trigger's queues and Storage Blob Data Reader for its Speech account
-  # (D26); its other roles are already listed.
+  # (D26); its other roles are already listed. Project 7 (secure-ai-platform, D27): Network Contributor for the AKS
+  # control plane on its node subnet, Key Vault Secrets User and Officer (the tenants' identities read, the operator
+  # writes), Service Bus Data Owner and Storage Queue Data Reader for KEDA's scalers, and Storage Queue Data Message
+  # Sender for Event Grid's delivery to a storage queue.
   # Each repo's Conftest gate also pins scopes and principal types.
   assignable_role_ids = [
     "e147488a-f6f5-4113-8e2d-b22465e65bf6", # Key Vault Crypto Service Encryption User
@@ -38,6 +41,12 @@ locals {
     "f2dc8367-1007-4938-bd23-fe263f013447", # Cognitive Services Speech User (Project 4: gateway, optional Speech account)
     "974c5e8b-45b9-4653-ba55-5f855dd0fb88", # Storage Queue Data Contributor (Project 5: the Blob trigger's queues)
     "2a2b9908-6ea1-4ae2-8e65-a410df84e7d1", # Storage Blob Data Reader (Project 5: Speech reads incoming/)
+    "4d97b98b-1d4f-4787-a291-c67834d212e7", # Network Contributor (Project 7: AKS control plane on the node subnet)
+    "4633458b-17de-408a-b874-0445c86b69e6", # Key Vault Secrets User (Project 7: a tenant's identity, its vault)
+    "b86a8fe4-44ce-4948-aee5-eccb2c155cd7", # Key Vault Secrets Officer (Project 7: the operator, the tenants' vaults)
+    "090c5cfd-751d-490a-894a-3ce6f1109419", # Azure Service Bus Data Owner (Project 7: KEDA's scaler, one queue)
+    "19e7f393-937e-4f77-808e-94535e297925", # Storage Queue Data Reader (Project 7: KEDA's scaler, one queue)
+    "c6a89b2d-59bc-44d0-9896-0f6e12d7b80a", # Storage Queue Data Message Sender (Project 7: Event Grid -> queue)
   ]
   assignable_roles = join(", ", local.assignable_role_ids)
 
@@ -278,6 +287,37 @@ resource "azurerm_federated_identity_credential" "meeting_apply_env" {
   subject                   = "${var.meeting_oidc_subject_prefix}:environment:${var.github_environment}"
 
   depends_on = [azurerm_federated_identity_credential.voice_apply_env]
+}
+
+# Project 7 (secure-ai-platform) deploys through the same two identities too (D27). Written after Project 5's.
+resource "azurerm_federated_identity_credential" "aiplat_plan_pr" {
+  name                      = "github-secure-ai-platform-pull-request"
+  user_assigned_identity_id = azurerm_user_assigned_identity.ci["plan"].id
+  issuer                    = local.github_issuer
+  audience                  = local.audience
+  subject                   = "${var.aiplat_oidc_subject_prefix}:pull_request"
+
+  depends_on = [azurerm_federated_identity_credential.meeting_plan_main]
+}
+
+resource "azurerm_federated_identity_credential" "aiplat_plan_main" {
+  name                      = "github-secure-ai-platform-main"
+  user_assigned_identity_id = azurerm_user_assigned_identity.ci["plan"].id
+  issuer                    = local.github_issuer
+  audience                  = local.audience
+  subject                   = "${var.aiplat_oidc_subject_prefix}:ref:refs/heads/main"
+
+  depends_on = [azurerm_federated_identity_credential.aiplat_plan_pr]
+}
+
+resource "azurerm_federated_identity_credential" "aiplat_apply_env" {
+  name                      = "github-secure-ai-platform-env-${var.github_environment}"
+  user_assigned_identity_id = azurerm_user_assigned_identity.ci["apply"].id
+  issuer                    = local.github_issuer
+  audience                  = local.audience
+  subject                   = "${var.aiplat_oidc_subject_prefix}:environment:${var.github_environment}"
+
+  depends_on = [azurerm_federated_identity_credential.meeting_apply_env]
 }
 
 # ---------- Control-plane roles ----------
