@@ -207,3 +207,17 @@ outside this landing zone, and are reported separately.
 - Network Contributor is the widest of these: on a subnet it lets the holder change the subnet and join anything to it. As before, ABAC can't limit scope or principal; the platform repo's Conftest gate allows Network Contributor on exactly one assignment (the control plane's, on the node subnet), and every apply needs approval.
 - No new refresh action for `id-slz-plan`: in azurerm 4.81 the new types' reads either list no keys with local auth off (Cognitive Services), tolerate a refused listing (Service Bus, storage), or are already covered (Cosmos DB, AKS).
 - `condition` forces a new role assignment: the apply replaces `azurerm_role_assignment.apply_rbac_admin` (1 added, 1 destroyed) next to the three new credentials; it raises Project 2's SLZ-001 (the replaced assignment) and SLZ-010 (three federated credentials): expected.
+
+## D28 — Retired (2026-12-08): the persistent roots destroyed after the last project
+- With Projects 1 to 7 done, nothing needed Azure any more, so the persistent layer was destroyed with Terraform, in
+  the order the roots depend on each other: Project 2's `sentinel/` root (after disconnecting `log-slz-platform`
+  from the Defender portal), the bootstrap's state-access diagnostic setting (`logging.tf`, which reads the platform
+  workspace), `platform/`, then `bootstrap/` (its state moved to a local file first, since it lived in the account
+  being deleted), then Azure's own `NetworkWatcherRG`. Final check: no resource group, custom role, user-assigned
+  identity or subscription diagnostic setting left. Two Traffic Analytics leftovers (an `NWTA-*` data collection rule
+  and endpoint in `rg-slz-platform`, not managed by Terraform) were deleted by hand; a 409
+  `AnotherOperationInProgress` on the hub subnet's NSG association cleared on a second plan and apply.
+- `lab-watchdog` is disabled and `deploy.yml` can no longer sign in: the CI identities and their federated
+  credentials (this repo's and Projects 3 to 7's) are gone. The code stays as built, `bootstrap/logging.tf` and the
+  remote backend included. Rebuilding means `bootstrap/` first, which creates identities with new ids: every
+  consuming repo's federated credentials and Project 2's `KnownPrincipals()` would need them.

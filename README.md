@@ -5,6 +5,10 @@
 Hardened Azure Storage + Key Vault behind private endpoints, with resource logs to Log Analytics, on top of a persistent subscription baseline (activity-log export, alerts, flow logs).
 Built locally against the floci-az emulator, gated in CI by Checkov and custom Conftest policies, deployed to Azure keylessly through GitHub OIDC.
 
+> **Retired on 2026-12-08** ([D28](docs/decisions.md)). After the last portfolio project, everything this repo ran on
+> Azure was destroyed with Terraform: the stack long before, then the persistent `bootstrap/` and `platform/` roots.
+> The code, the decisions and the evidence stay as they were; the results below describe the period they were taken in.
+
 ## Layout
 - `modules/stack`: composition root used by every environment (`hardened` switch)
 - `modules/network`: VNet, private endpoint subnet + NSG, private DNS zones
@@ -17,7 +21,7 @@ Built locally against the floci-az emulator, gated in CI by Checkov and custom C
 - `platform/`: persistent subscription baseline: activity log, alerts, hub VNet, flow logs (D17–D19)
 - `policy/`: Conftest rules on the plan JSON + unit tests
 - `scripts/`: local rebuild, CI deploy with scripted approval, Prowler summaries and before/after tables
-- `docs/decisions.md`: design decisions and emulator limits (D1–D22)
+- `docs/decisions.md`: design decisions and emulator limits (D1–D28)
 
 ## Run locally
     docker compose up -d && ./scripts/trust-floci-cert.sh
@@ -53,7 +57,7 @@ Remote state lives in an Entra-only storage account created by `bootstrap/` (D14
 |---|---|---|
 | Pull request | `id-slz-plan` (Reader) | `terraform plan` in the job summary |
 | Dispatch `apply` / `destroy` | `id-slz-plan` → `id-slz-apply` after approval | Saved plan applied exactly as reviewed |
-| Nightly 02:00 Bahrain | `id-slz-plan` | Watchdog: fails + opens a `lab-up` issue if the stack is still deployed (D16) |
+| Nightly 02:00 Bahrain | `id-slz-plan` | Watchdog: fails + opens a `lab-up` issue if the stack is still deployed (D16); disabled since the retirement (D28) |
 
 Run: `./scripts/ci-deploy.sh apply` … `./scripts/ci-deploy.sh destroy`
 
