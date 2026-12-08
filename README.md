@@ -9,6 +9,8 @@ Built locally against the floci-az emulator, gated in CI by Checkov and custom C
 > Azure was destroyed with Terraform: the stack long before, then the persistent `bootstrap/` and `platform/` roots.
 > The code, the decisions and the evidence stay as they were; the results below describe the period they were taken in.
 
+The story in one page: [docs/case-study.md](docs/case-study.md).
+
 ## Layout
 - `modules/stack`: composition root used by every environment (`hardened` switch)
 - `modules/network`: VNet, private endpoint subnet + NSG, private DNS zones
@@ -22,6 +24,7 @@ Built locally against the floci-az emulator, gated in CI by Checkov and custom C
 - `policy/`: Conftest rules on the plan JSON + unit tests
 - `scripts/`: local rebuild, CI deploy with scripted approval, Prowler summaries and before/after tables
 - `docs/decisions.md`: design decisions and emulator limits (D1–D28)
+- `docs/case-study.md`: the project in one page: problem, three decisions, results, cost, what I'd change
 
 ## Run locally
     docker compose up -d && ./scripts/trust-floci-cert.sh
